@@ -1,0 +1,2589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wheel of Names Pro - Ultimate Random Picker & Raffle Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.35);
+        }
+        .modal-backdrop {
+            background-color: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(4px);
+            transition: opacity 0.2s ease-in-out;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            70% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop-in {
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 60;
+        }
+        /* Hide sidebar cleanly in Theater / Focus Mode */
+        body.focus-mode #sidebarPanel {
+            display: none !important;
+        }
+        body.focus-mode #topNavbar {
+            opacity: 0.15;
+            transition: opacity 0.3s;
+        }
+        body.focus-mode #topNavbar:hover {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col select-none transition-colors duration-300" id="appBody">
+
+    <!-- Confetti Overlay Canvas -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-blue-600 text-white shadow-md z-30 sticky top-0" id="topNavbar">
+        <div class="max-w-full mx-auto px-3 sm:px-6 h-14 flex items-center justify-between">
+            <!-- Brand Logo & Title -->
+            <div class="flex items-center space-x-2.5">
+                <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-inner shrink-0">
+                    <svg class="w-6 h-6" viewBox="0 0 100 100">
+                        <path d="M50,50 L50,5 A45,45 0 0,1 95,50 Z" fill="#3369E8"/>
+                        <path d="M50,50 L95,50 A45,45 0 0,1 50,95 Z" fill="#D50F25"/>
+                        <path d="M50,50 L50,95 A45,45 0 0,1 5,50 Z" fill="#EEB211"/>
+                        <path d="M50,50 L5,50 A45,45 0 0,1 50,5 Z" fill="#009925"/>
+                        <circle cx="50" cy="50" r="12" fill="white"/>
+                    </svg>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="font-bold text-base sm:text-xl tracking-tight truncate max-w-[140px] sm:max-w-xs" id="headerWheelTitle">Wheel of Names</span>
+                    <span class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-900 rounded-full">PRO</span>
+                </div>
+            </div>
+
+            <!-- Action Buttons Toolbar -->
+            <nav class="flex items-center space-x-1 sm:space-x-1.5">
+                <button onclick="handleNewWheel()" class="px-2.5 py-1.5 rounded-lg hover:bg-blue-700 active:bg-blue-800 transition flex items-center space-x-1.5 text-sm font-medium" title="Start a blank wheel">
+                    <i class="fa-regular fa-file"></i>
+                    <span class="hidden lg:inline">New</span>
+                </button>
+                <button onclick="openModal('openModal')" class="px-2.5 py-1.5 rounded-lg hover:bg-blue-700 active:bg-blue-800 transition flex items-center space-x-1.5 text-sm font-medium" title="Open saved wheels or templates">
+                    <i class="fa-regular fa-folder-open"></i>
+                    <span class="hidden lg:inline">Open</span>
+                </button>
+                <button onclick="openSaveModal()" class="px-2.5 py-1.5 rounded-lg hover:bg-blue-700 active:bg-blue-800 transition flex items-center space-x-1.5 text-sm font-medium" title="Save or export wheel">
+                    <i class="fa-regular fa-floppy-disk"></i>
+                    <span class="hidden lg:inline">Save</span>
+                </button>
+                <button onclick="openCustomizeModal()" class="px-2.5 py-1.5 rounded-lg hover:bg-blue-700 active:bg-blue-800 transition flex items-center space-x-1.5 text-sm font-medium" title="Customize appearance, sounds, and rules">
+                    <i class="fa-solid fa-palette"></i>
+                    <span class="hidden sm:inline">Customize</span>
+                </button>
+                <button onclick="openShareModal()" class="px-2.5 py-1.5 rounded-lg hover:bg-blue-700 active:bg-blue-800 transition flex items-center space-x-1.5 text-sm font-medium" title="Share link or generate QR">
+                    <i class="fa-solid fa-share-nodes"></i>
+                    <span class="hidden md:inline">Share</span>
+                </button>
+                <button onclick="toggleFocusMode()" id="focusModeBtn" class="px-2.5 py-1.5 rounded-lg hover:bg-blue-700 active:bg-blue-800 transition flex items-center space-x-1.5 text-sm font-medium" title="Hide sidebar (Theater Mode)">
+                    <i class="fa-solid fa-eye-slash" id="focusModeIcon"></i>
+                    <span class="hidden xl:inline">Hide Panel</span>
+                </button>
+                <button onclick="toggleFullscreen()" class="px-2.5 py-1.5 rounded-lg hover:bg-blue-700 active:bg-blue-800 transition flex items-center space-x-1.5 text-sm font-medium" title="Toggle Fullscreen">
+                    <i class="fa-solid fa-expand" id="fullscreenIcon"></i>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Two-Column Workspace -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden max-w-full">
+        
+        <!-- Left / Center Area: Interactive Spinning Wheel -->
+        <section class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 relative min-h-[450px] lg:min-h-[calc(100vh-3.5rem)]" id="wheelSection">
+            
+            <!-- Live Status Banner (Displays custom text while spinning or elimination countdown) -->
+            <div id="liveWheelBanner" class="mb-3 px-4 py-1.5 rounded-full bg-white/90 backdrop-blur border border-slate-200/80 shadow-sm text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-2 transition-all">
+                <span id="spinHintText">Click the wheel or press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-xs font-mono">Ctrl + Enter</kbd> to spin</span>
+            </div>
+
+            <!-- Spin Progress Bar (Optional in Customize) -->
+            <div id="spinProgressWrapper" class="hidden w-full max-w-[320px] sm:max-w-[420px] h-2 bg-slate-200/80 rounded-full overflow-hidden mb-3 shadow-inner">
+                <div id="spinProgressBar" class="h-full bg-blue-600 transition-all duration-75 w-0"></div>
+            </div>
+
+            <!-- Responsive Wheel Container -->
+            <div class="relative w-full max-w-[330px] sm:max-w-[450px] md:max-w-[510px] xl:max-w-[560px] aspect-square flex items-center justify-center" id="canvasContainer">
+                <canvas id="wheelCanvas" class="w-full h-full cursor-pointer drop-shadow-2xl rounded-full transition-transform active:scale-[0.99]"></canvas>
+            </div>
+
+            <!-- Action Controls Below Wheel -->
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                <button id="bottomSpinBtn" onclick="triggerSpin()" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold rounded-full shadow-md hover:shadow-lg transition transform hover:-translate-y-0.5 flex items-center space-x-2 text-sm sm:text-base">
+                    <i class="fa-solid fa-rotate"></i>
+                    <span>SPIN WHEEL</span>
+                </button>
+                <button id="quickStopBtn" onclick="forceStopSpin()" class="hidden px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-full shadow-md transition flex items-center space-x-1.5 text-sm">
+                    <i class="fa-solid fa-hand"></i>
+                    <span>STOP NOW</span>
+                </button>
+                <!-- Show Panel floating button when in Focus Mode -->
+                <button id="restorePanelBtn" onclick="toggleFocusMode()" class="hidden px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-full shadow-md transition flex items-center space-x-1.5 text-sm">
+                    <i class="fa-solid fa-table-columns"></i>
+                    <span>Show Panel</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Right Sidebar: Entries, Advanced List, & Results Tabbed Panel -->
+        <aside class="w-full lg:w-[410px] xl:w-[440px] bg-white border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col shadow-xl z-20 lg:h-[calc(100vh-3.5rem)]" id="sidebarPanel">
+            
+            <!-- Tabs Header -->
+            <div class="flex border-b border-slate-200 bg-slate-50">
+                <button id="tabEntriesBtn" onclick="switchTab('entries')" class="flex-1 py-3 px-3 text-xs sm:text-sm font-semibold border-b-2 border-blue-600 text-blue-600 bg-white flex items-center justify-center space-x-1.5 transition">
+                    <span>Entries</span>
+                    <span id="entriesCountBadge" class="px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700 font-bold">8</span>
+                </button>
+                <button id="tabResultsBtn" onclick="switchTab('results')" class="flex-1 py-3 px-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center justify-center space-x-1.5 transition">
+                    <span>Results</span>
+                    <span id="resultsCountBadge" class="px-2 py-0.5 text-xs rounded-full bg-slate-200 text-slate-700 font-bold">0</span>
+                </button>
+                <button id="tabTeamsBtn" onclick="switchTab('teams')" class="flex-1 py-3 px-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center justify-center space-x-1.5 transition" title="Exclusive Feature: Random Group Generator">
+                    <i class="fa-solid fa-users text-xs"></i>
+                    <span>Teams</span>
+                </button>
+            </div>
+
+            <!-- =================================================================
+                 TAB 1: ENTRIES PANEL (Text Mode + Advanced Rich Mode)
+                 ================================================================= -->
+            <div id="entriesTabContent" class="flex-1 flex flex-col p-4 overflow-hidden">
+                <!-- Mode Switcher & Quick Action Toolbar -->
+                <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
+                    <div class="flex items-center space-x-1">
+                        <button onclick="shuffleEntries()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center space-x-1 transition" title="Randomize order">
+                            <i class="fa-solid fa-shuffle"></i>
+                            <span>Shuffle</span>
+                        </button>
+                        <button onclick="sortEntries()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center space-x-1 transition" title="Sort A to Z">
+                            <i class="fa-solid fa-arrow-down-a-z"></i>
+                            <span>Sort</span>
+                        </button>
+                        <button onclick="openBulkAddModal()" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold flex items-center space-x-1 transition" title="Add numbered list or CSV/Excel column">
+                            <i class="fa-solid fa-list-ol"></i>
+                            <span>Bulk / Numbers</span>
+                        </button>
+                    </div>
+
+                    <!-- Toggle Text vs Rich Slice Editor -->
+                    <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                        <button id="modeTextBtn" onclick="setEntryEditorMode('text')" class="px-2 py-1 text-[11px] font-bold rounded-md bg-white text-blue-600 shadow-sm transition">
+                            Text
+                        </button>
+                        <button id="modeAdvancedBtn" onclick="setEntryEditorMode('advanced')" class="px-2 py-1 text-[11px] font-bold rounded-md text-slate-500 hover:text-slate-800 transition flex items-center gap-1" title="Set slice weights, images, custom colors & hide/show">
+                            <i class="fa-solid fa-sliders"></i>
+                            <span>Advanced</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Secondary Mini Toolbar -->
+                <div class="flex items-center justify-between text-xs mb-2.5 pb-2 border-b border-slate-100">
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="unhideAllEntries()" id="unhideAllBtn" class="hidden px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded font-semibold transition">
+                            <i class="fa-solid fa-eye"></i> Unhide All (<span id="hiddenCountText">0</span>)
+                        </button>
+                        <button onclick="removeDuplicateEntries()" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded font-medium transition" title="Remove duplicate names">
+                            Deduplicate
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="addSampleEntries()" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded font-medium transition">
+                            Sample
+                        </button>
+                        <button onclick="clearEntries()" class="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-600 rounded font-semibold transition">
+                            Clear
+                        </button>
+                    </div>
+                </div>
+
+                <!-- VIEW A: SIMPLE MULTI-LINE TEXTAREA -->
+                <div id="textEditorContainer" class="flex-1 flex flex-col relative">
+                    <textarea 
+                        id="entriesTextarea" 
+                        class="w-full flex-1 min-h-[220px] p-3.5 text-sm sm:text-base text-slate-800 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white resize-none leading-relaxed font-medium select-text transition"
+                        placeholder="Enter names here, one per line...&#10;Tip: Use Advanced mode to add slice photos, weights, or hide entries!"
+                        spellcheck="false"
+                    ></textarea>
+                </div>
+
+                <!-- VIEW B: ADVANCED RICH SLICE EDITOR (Weights, Images, Hide/Show, Clone, Color) -->
+                <div id="advancedEditorContainer" class="hidden flex-1 flex-col overflow-hidden">
+                    <div class="flex items-center gap-1.5 mb-2">
+                        <input type="text" id="quickAddEntryInput" placeholder="Add new slice name..." class="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 select-text" onkeydown="if(event.key==='Enter') addSingleAdvancedEntry()">
+                        <button onclick="addSingleAdvancedEntry()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition">
+                            <i class="fa-solid fa-plus"></i> Add
+                        </button>
+                    </div>
+                    <div id="advancedEntriesList" class="flex-1 overflow-y-auto space-y-1.5 pr-1">
+                        <!-- Rich cards injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Footer Status -->
+                <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-400">
+                    <span id="activeSlicesSummary">8 active slices on wheel</span>
+                    <span class="text-emerald-600 font-medium flex items-center gap-1">
+                        <i class="fa-solid fa-check-circle"></i> Auto-saved
+                    </span>
+                </div>
+            </div>
+
+            <!-- =================================================================
+                 TAB 2: RESULTS PANEL (With Copy, Export CSV, Individual Delete)
+                 ================================================================= -->
+            <div id="resultsTabContent" class="hidden flex-1 flex-col p-4 overflow-hidden">
+                <!-- Results Toolbar -->
+                <div class="flex flex-wrap items-center justify-between gap-1.5 mb-3">
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="sortResults()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center space-x-1 transition">
+                            <i class="fa-solid fa-arrow-down-a-z"></i>
+                            <span>Sort</span>
+                        </button>
+                        <button onclick="copyResultsToClipboard()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center space-x-1 transition" title="Copy winners list">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Copy</span>
+                        </button>
+                        <button onclick="exportResultsCSV()" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-semibold flex items-center space-x-1 transition" title="Download CSV spreadsheet">
+                            <i class="fa-solid fa-file-csv"></i>
+                            <span>CSV</span>
+                        </button>
+                    </div>
+                    <button onclick="clearResults()" class="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-xs font-semibold flex items-center space-x-1 transition">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span>Clear</span>
+                    </button>
+                </div>
+
+                <!-- Results List Container -->
+                <div id="resultsList" class="flex-1 overflow-y-auto space-y-2 pr-1 select-text">
+                    <!-- Dynamic winner items injected here -->
+                </div>
+            </div>
+
+            <!-- =================================================================
+                 TAB 3: EXCLUSIVE FEATURE — RANDOM TEAM / GROUP GENERATOR
+                 ================================================================= -->
+            <div id="teamsTabContent" class="hidden flex-1 flex-col p-4 overflow-hidden">
+                <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 mb-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-bold text-blue-900">Number of Teams / Groups</label>
+                        <input type="number" id="teamCountInput" min="2" max="50" value="2" class="w-16 px-2 py-1 text-sm font-bold text-center border border-blue-300 rounded-lg bg-white select-text">
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="generateRandomTeams()" class="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Shuffle & Split Active Entries</span>
+                        </button>
+                        <button onclick="copyTeamsToClipboard()" class="px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold rounded-lg transition" title="Copy Teams">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="teamsOutputList" class="flex-1 overflow-y-auto space-y-2.5 pr-1 select-text">
+                    <div class="text-center py-10 text-slate-400">
+                        <i class="fa-solid fa-people-group text-3xl mb-2 opacity-40"></i>
+                        <p class="text-sm font-medium">Instant Group Maker</p>
+                        <p class="text-xs mt-1">Splits your active wheel entries into balanced random teams</p>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- Hidden File Input for Per-Slice Image Upload -->
+    <input type="file" id="sliceImageUploadInput" accept="image/*" class="hidden" onchange="handleSliceImageSelected(event)">
+
+    <!-- =====================================================================
+         MODAL 1: WINNER ANNOUNCEMENT MODAL (With Hide, Remove, Remove All & Prize)
+         ===================================================================== -->
+    <div id="winnerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-pop-in border border-slate-100">
+            <!-- Colored Header Banner -->
+            <div id="winnerHeaderBanner" class="bg-blue-600 px-6 py-4 flex items-center justify-between text-white">
+                <h3 id="winnerModalTitleText" class="text-lg font-bold tracking-wide flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-yellow-300"></i>
+                    <span>We have a winner!</span>
+                </h3>
+                <button onclick="closeWinnerModal()" class="text-white/80 hover:text-white text-xl leading-none p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <!-- Winner Name & Image Display -->
+            <div class="p-7 text-center flex flex-col items-center">
+                <img id="winnerImagePreview" src="" alt="Winner" class="hidden w-24 h-24 rounded-full object-cover border-4 border-slate-100 shadow-md mb-3">
+                <p id="winnerNameDisplay" class="text-3xl sm:text-4xl font-extrabold text-slate-900 break-words leading-tight">
+                    Winner Name
+                </p>
+                <div id="winnerPrizeBadge" class="hidden mt-3 px-3.5 py-1 bg-amber-100 text-amber-900 border border-amber-300 rounded-full text-xs font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-gift text-amber-600"></i>
+                    <span id="winnerPrizeText">Prize</span>
+                </div>
+                <p id="duplicateNotice" class="hidden mt-2.5 text-xs text-slate-500 bg-slate-100 py-1 px-3 rounded-full">
+                    Appears <span id="duplicateCountText" class="font-bold">2</span> times on the wheel
+                </p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="bg-slate-50 px-5 py-3.5 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200">
+                <button onclick="closeWinnerModal()" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-xs sm:text-sm transition">
+                    Close
+                </button>
+                <button onclick="hideWinnerFromWheel()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm transition flex items-center gap-1.5" title="Hide from wheel without deleting from list">
+                    <i class="fa-solid fa-eye-slash"></i>
+                    <span>Hide</span>
+                </button>
+                <button id="removeAllBtn" onclick="removeWinner(true)" class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs sm:text-sm shadow-sm transition">
+                    Remove all
+                </button>
+                <button onclick="removeWinner(false)" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-user-minus"></i>
+                    <span>Remove</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 2: FULL CUSTOMIZE WHEEL MODAL (Tabbed: During Spin, After Spin, Appearance, Exclusive Raffle)
+         ===================================================================== -->
+    <div id="customizeModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden animate-pop-in flex flex-col max-h-[90vh]">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-blue-600"></i>
+                    <span>Customize Wheel</span>
+                </h3>
+                <button onclick="closeModal('customizeModal')" class="text-slate-400 hover:text-slate-600 text-xl p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Customize Sub-Tabs -->
+            <div class="flex border-b border-slate-200 bg-slate-50/70 px-2 pt-1 text-xs font-bold">
+                <button onclick="switchCustomizeTab('during')" id="custTabDuring" class="px-3.5 py-2.5 border-b-2 border-blue-600 text-blue-600">During Spin</button>
+                <button onclick="switchCustomizeTab('after')" id="custTabAfter" class="px-3.5 py-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800">After Spin</button>
+                <button onclick="switchCustomizeTab('appearance')" id="custTabAppearance" class="px-3.5 py-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800">Appearance</button>
+                <button onclick="switchCustomizeTab('exclusive')" id="custTabExclusive" class="px-3.5 py-2.5 border-b-2 border-transparent text-amber-600 hover:text-amber-700 flex items-center gap-1">
+                    <i class="fa-solid fa-star text-[10px]"></i> Raffle & Modes
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 overflow-y-auto space-y-5 flex-1">
+                
+                <!-- SUB-TAB 1: DURING SPIN -->
+                <div id="custPanelDuring" class="space-y-5">
+                    <!-- Spin Duration Slider -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label class="text-sm font-bold text-slate-700">Spin Time (Seconds)</label>
+                            <span id="spinDurationValue" class="px-2.5 py-0.5 bg-blue-100 text-blue-700 font-bold text-sm rounded-lg">10s</span>
+                        </div>
+                        <input type="range" id="spinDurationSlider" min="1" max="60" value="10" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                        <div class="flex justify-between text-xs text-slate-400 mt-1">
+                            <span>1s (Fast)</span>
+                            <span>30s</span>
+                            <span>60s (Max Suspense)</span>
+                        </div>
+                    </div>
+
+                    <!-- Tick Sound Style -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">Spinning Tick Sound</label>
+                        <div class="flex gap-2">
+                            <select id="tickSoundSelect" class="flex-1 px-3 py-2 border border-slate-300 rounded-xl text-sm font-medium bg-white">
+                                <option value="classic">Classic Wooden Peg Tick</option>
+                                <option value="soft">Soft Click</option>
+                                <option value="arcade">Retro Arcade Blip</option>
+                                <option value="bell">Crystal Bell Chime</option>
+                                <option value="none">Muted (No Tick)</option>
+                            </select>
+                            <button type="button" onclick="previewTickSound()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">
+                                <i class="fa-solid fa-volume-high"></i> Test
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Display Text While Spinning -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Banner Text While Spinning</label>
+                        <input type="text" id="spinningBannerInput" placeholder="e.g., Good luck everyone! Spinning..." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm select-text">
+                    </div>
+
+                    <!-- Toggles -->
+                    <div class="space-y-2.5 pt-2 border-t border-slate-100">
+                        <label class="flex items-center justify-between cursor-pointer p-2 rounded-xl hover:bg-slate-50">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800">Show Spin Progress Bar</div>
+                                <div class="text-xs text-slate-500">Display countdown bar above the wheel while spinning</div>
+                            </div>
+                            <input type="checkbox" id="toggleSpinProgress" class="w-5 h-5 accent-blue-600 rounded">
+                        </label>
+                        <label class="flex items-center justify-between cursor-pointer p-2 rounded-xl hover:bg-slate-50">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800">Allow Manual "Stop Now" Button</div>
+                                <div class="text-xs text-slate-500">Show emergency brake button during a spin</div>
+                            </div>
+                            <input type="checkbox" id="toggleManualStop" checked class="w-5 h-5 accent-blue-600 rounded">
+                        </label>
+                        <label class="flex items-center justify-between cursor-pointer p-2 rounded-xl hover:bg-slate-50">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800">Launch Wheel Slowly When Idle</div>
+                                <div class="text-xs text-slate-500">Gentle ambient rotation before spinning</div>
+                            </div>
+                            <input type="checkbox" id="toggleIdleSpin" checked class="w-5 h-5 accent-blue-600 rounded">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB 2: AFTER SPIN -->
+                <div id="custPanelAfter" class="hidden space-y-5">
+                    <!-- Winner Sound Style -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">Winner Celebration Sound</label>
+                        <div class="flex gap-2">
+                            <select id="winnerSoundSelect" class="flex-1 px-3 py-2 border border-slate-300 rounded-xl text-sm font-medium bg-white">
+                                <option value="fanfare">Trumpet Chord Fanfare</option>
+                                <option value="applause">Crowd Applause & Cheering</option>
+                                <option value="tada">Classic Ta-Da!</option>
+                                <option value="none">Muted (Silent)</option>
+                            </select>
+                            <button type="button" onclick="previewWinnerSound()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">
+                                <i class="fa-solid fa-volume-high"></i> Test
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Custom Popup Title -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Winner Popup Header Message</label>
+                        <input type="text" id="winnerTitleInput" value="We have a winner!" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm select-text">
+                    </div>
+
+                    <!-- After Spin Toggles -->
+                    <div class="space-y-2.5 pt-2 border-t border-slate-100">
+                        <label class="flex items-center justify-between cursor-pointer p-2 rounded-xl hover:bg-slate-50">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800">Show Winner Popup Dialog</div>
+                                <div class="text-xs text-slate-500">Display modal card announcing the selected entry</div>
+                            </div>
+                            <input type="checkbox" id="toggleShowPopup" checked class="w-5 h-5 accent-blue-600 rounded">
+                        </label>
+                        <label class="flex items-center justify-between cursor-pointer p-2 rounded-xl hover:bg-slate-50">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800">Animate & Highlight Winning Slice</div>
+                                <div class="text-xs text-slate-500">Pulse glow on the winning slice after wheel stops</div>
+                            </div>
+                            <input type="checkbox" id="toggleAnimateWinner" checked class="w-5 h-5 accent-blue-600 rounded">
+                        </label>
+                        <label class="flex items-center justify-between cursor-pointer p-2 rounded-xl hover:bg-slate-50">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800">Confetti Celebration</div>
+                                <div class="text-xs text-slate-500">Launch colorful confetti burst when a winner is chosen</div>
+                            </div>
+                            <input type="checkbox" id="toggleConfetti" checked class="w-5 h-5 accent-blue-600 rounded">
+                        </label>
+                        <label class="flex items-center justify-between cursor-pointer p-2 rounded-xl hover:bg-slate-50">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-800">Auto-remove Winner (After 2.5s)</div>
+                                <div class="text-xs text-slate-500">Automatically remove winner without clicking</div>
+                            </div>
+                            <input type="checkbox" id="toggleAutoRemove" class="w-5 h-5 accent-blue-600 rounded">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB 3: APPEARANCE (Themes, Center Image, Page Background) -->
+                <div id="custPanelAppearance" class="hidden space-y-5">
+                    <!-- Color Theme Selector -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Wheel Color Palette</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="themeSelectorGrid"></div>
+                    </div>
+
+                    <!-- Custom Colors Picker -->
+                    <div id="customColorsSection" class="hidden p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Custom Slice Colors</label>
+                        <div class="flex items-center gap-2.5 flex-wrap" id="customColorInputs">
+                            <input type="color" value="#3369E8" class="w-9 h-9 rounded cursor-pointer custom-color-picker">
+                            <input type="color" value="#D50F25" class="w-9 h-9 rounded cursor-pointer custom-color-picker">
+                            <input type="color" value="#EEB211" class="w-9 h-9 rounded cursor-pointer custom-color-picker">
+                            <input type="color" value="#009925" class="w-9 h-9 rounded cursor-pointer custom-color-picker">
+                            <input type="color" value="#9333EA" class="w-9 h-9 rounded cursor-pointer custom-color-picker">
+                            <input type="color" value="#EC4899" class="w-9 h-9 rounded cursor-pointer custom-color-picker">
+                        </div>
+                    </div>
+
+                    <!-- Center Hub Image & Size -->
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="text-sm font-bold text-slate-800">Center Hub Logo / Image</div>
+                                <div class="text-xs text-slate-500">Upload a custom logo inside the center circle</div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg cursor-pointer transition">
+                                    Upload Image
+                                    <input type="file" id="centerImageInput" accept="image/*" class="hidden" onchange="handleCenterImageUpload(event)">
+                                </label>
+                                <button type="button" onclick="clearCenterImage()" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold rounded-lg">
+                                    Reset
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                                <span>Center Hub Size</span>
+                                <span id="hubSizeLabel">Medium</span>
+                            </div>
+                            <select id="hubSizeSelect" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold bg-white">
+                                <option value="0.10">Small (S)</option>
+                                <option value="0.14" selected>Medium (M - Default)</option>
+                                <option value="0.20">Large (L)</option>
+                                <option value="0.26">Extra Large (XL - Great for Logos)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Custom Page Background Image / Color -->
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="text-sm font-bold text-slate-800">Page Background</div>
+                                <div class="text-xs text-slate-500">Custom wallpaper image or solid background color</div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="color" id="customBgColorInput" value="#f1f5f9" class="w-8 h-8 rounded cursor-pointer border border-slate-300" title="Pick custom background color">
+                                <label class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg cursor-pointer transition">
+                                    Wallpaper
+                                    <input type="file" id="bgImageInput" accept="image/*" class="hidden" onchange="handleBgImageUpload(event)">
+                                </label>
+                                <button type="button" onclick="clearCustomBg()" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold rounded-lg">
+                                    Clear
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Slice Border Toggle -->
+                    <label class="flex items-center justify-between cursor-pointer p-2 rounded-xl hover:bg-slate-50">
+                        <div>
+                            <div class="text-sm font-semibold text-slate-800">Show White Slice Dividers</div>
+                            <div class="text-xs text-slate-500">Draw crisp lines between wheel segments</div>
+                        </div>
+                        <input type="checkbox" id="toggleSliceBorders" checked class="w-5 h-5 accent-blue-600 rounded">
+                    </label>
+                </div>
+
+                <!-- SUB-TAB 4: EXCLUSIVE FEATURES (Elimination Mode, Prize Queue, Voice Announcer) -->
+                <div id="custPanelExclusive" class="hidden space-y-4">
+                    <div class="p-3.5 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="text-sm font-bold text-amber-950 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-skull-crossbones text-amber-600"></i>
+                                    <span>Last-One-Standing (Elimination Mode)</span>
+                                </div>
+                                <div class="text-xs text-amber-800">Spun names are eliminated until only 1 Grand Champion remains!</div>
+                            </div>
+                            <input type="checkbox" id="toggleEliminationMode" class="w-5 h-5 accent-amber-600 rounded">
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 bg-indigo-50 border border-indigo-200 rounded-xl space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="text-sm font-bold text-indigo-950 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-microphone-lines text-indigo-600"></i>
+                                    <span>AI Voice Winner Announcer</span>
+                                </div>
+                                <div class="text-xs text-indigo-800">Speaks the winner's name out loud using Text-to-Speech</div>
+                            </div>
+                            <input type="checkbox" id="toggleVoiceAnnouncer" class="w-5 h-5 accent-indigo-600 rounded">
+                        </div>
+                    </div>
+
+                    <!-- Prize Queue Assignment -->
+                    <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                        <label class="block text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-gift text-rose-500"></i>
+                            <span>Raffle Prize Queue (Optional, 1 per line)</span>
+                        </label>
+                        <p class="text-xs text-slate-500">Automatically assigns the top prize in order each time you spin (e.g., 3rd Prize, 2nd Prize, Grand Prize).</p>
+                        <textarea id="prizeQueueTextarea" rows="3" placeholder="3rd Prize: Powerbank&#10;2nd Prize: Smart Watch&#10;Grand Prize: ₱5,000 Cash" class="w-full p-2.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 select-text"></textarea>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="saveCustomizations()" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm shadow-sm transition">
+                    Save & Apply
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 3: SAVE & EXPORT MODAL
+         ===================================================================== -->
+    <div id="saveModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-pop-in">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-regular fa-floppy-disk text-blue-600"></i>
+                    <span>Save Wheel</span>
+                </h3>
+                <button onclick="closeModal('saveModal')" class="text-slate-400 hover:text-slate-600 text-xl p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Wheel Title</label>
+                    <input type="text" id="saveWheelTitleInput" placeholder="e.g., Barangay Raffle Draw" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium select-text">
+                </div>
+                <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+                    <button onclick="saveWheelToStorage()" class="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-bookmark"></i>
+                        <span>Save to Browser</span>
+                    </button>
+                    <button onclick="exportWheelJSON()" class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-xl text-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Export JSON</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 4: OPEN SAVED WHEELS & PRESET TEMPLATES MODAL
+         ===================================================================== -->
+    <div id="openModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden animate-pop-in flex flex-col max-h-[85vh]">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-regular fa-folder-open text-blue-600"></i>
+                    <span>Open Wheel or Template</span>
+                </h3>
+                <button onclick="closeModal('openModal')" class="text-slate-400 hover:text-slate-600 text-xl p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1 space-y-5">
+                <!-- Quick Templates Gallery -->
+                <div>
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Ready-to-Use Templates</h4>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="loadPresetTemplate('yesno')" class="p-2.5 text-left bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl transition">
+                            <div class="text-xs font-bold text-slate-800">Yes or No</div>
+                            <div class="text-[11px] text-slate-500">Quick 50/50 decision maker</div>
+                        </button>
+                        <button onclick="loadPresetTemplate('numbers')" class="p-2.5 text-left bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl transition">
+                            <div class="text-xs font-bold text-slate-800">Numbers 1 to 20</div>
+                            <div class="text-[11px] text-slate-500">Classroom & raffle numbers</div>
+                        </button>
+                        <button onclick="loadPresetTemplate('dice')" class="p-2.5 text-left bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl transition">
+                            <div class="text-xs font-bold text-slate-800">Dice Roll (1–6)</div>
+                            <div class="text-[11px] text-slate-500">Board game spinner</div>
+                        </button>
+                        <button onclick="loadPresetTemplate('prizes')" class="p-2.5 text-left bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-300 rounded-xl transition">
+                            <div class="text-xs font-bold text-slate-800">Raffle Prizes</div>
+                            <div class="text-[11px] text-slate-500">Weighted jackpot & minor prizes</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Import JSON File -->
+                <div class="border-2 border-dashed border-slate-300 rounded-xl p-3.5 text-center hover:border-blue-400 transition">
+                    <label class="cursor-pointer flex flex-col items-center">
+                        <i class="fa-solid fa-file-import text-xl text-blue-500 mb-1"></i>
+                        <span class="text-xs font-semibold text-slate-700">Import from .JSON backup file</span>
+                        <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importWheelJSON(event)">
+                    </label>
+                </div>
+
+                <!-- Saved Wheels List -->
+                <div>
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Your Saved Wheels</h4>
+                    <div id="savedWheelsList" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 5: SHAREABLE LINK MODAL
+         ===================================================================== -->
+    <div id="shareModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-pop-in">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-share-nodes text-blue-600"></i>
+                    <span>Share Wheel Link</span>
+                </h3>
+                <button onclick="closeModal('shareModal')" class="text-slate-400 hover:text-slate-600 text-xl p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Generate a self-contained link encoding your current wheel entries and title. Anyone opening this link will load your exact entries automatically!
+                </p>
+                <div class="flex gap-2">
+                    <input type="text" id="shareUrlInput" readonly class="flex-1 px-3 py-2 bg-slate-100 border border-slate-300 rounded-xl text-xs font-mono text-slate-700 select-all">
+                    <button onclick="copyShareUrl()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition shrink-0">
+                        Copy Link
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 6: BULK ADD / NUMBER GENERATOR MODAL
+         ===================================================================== -->
+    <div id="bulkAddModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-pop-in">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-list-ol text-blue-600"></i>
+                    <span>Bulk Generator & Import</span>
+                </h3>
+                <button onclick="closeModal('bulkAddModal')" class="text-slate-400 hover:text-slate-600 text-xl p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-5">
+                <!-- Number Range Generator -->
+                <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                    <div class="text-xs font-bold text-slate-700 uppercase">Generate Number Sequence</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-500 mb-1">Prefix (Optional)</label>
+                            <input type="text" id="bulkPrefix" placeholder="Ticket #" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg select-text">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-500 mb-1">Start</label>
+                            <input type="number" id="bulkStart" value="1" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg select-text">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-500 mb-1">End</label>
+                            <input type="number" id="bulkEnd" value="50" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg select-text">
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="generateBulkNumbers(false)" class="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition">
+                            Append to Wheel
+                        </button>
+                        <button onclick="generateBulkNumbers(true)" class="flex-1 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-lg transition">
+                            Replace Wheel
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Import TXT / CSV -->
+                <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center hover:border-blue-400 transition">
+                    <label class="cursor-pointer flex flex-col items-center">
+                        <i class="fa-solid fa-file-lines text-2xl text-emerald-600 mb-1"></i>
+                        <span class="text-xs font-bold text-slate-700">Import names from .TXT or .CSV file</span>
+                        <span class="text-[11px] text-slate-400">One name per line or first column</span>
+                        <input type="file" accept=".txt,.csv" class="hidden" onchange="importTextOrCsvEntries(event)">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastNotification" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-lg text-sm font-medium flex items-center gap-2 opacity-0 pointer-events-none transition-opacity duration-300">
+        <i class="fa-solid fa-circle-info text-blue-400"></i>
+        <span id="toastMessage">Notification</span>
+    </div>
+
+    <!-- =====================================================================
+         APPLICATION LOGIC (JAVASCRIPT)
+         ===================================================================== -->
+    <script>
+        // ==========================================
+        // 1. STATE & BACKWARD-COMPATIBLE DATA MODEL
+        // ==========================================
+        const DEFAULT_NAMES = [
+            "Ali", "Beatriz", "Charles", "Diya", 
+            "Eric", "Fatima", "Gabriel", "Hanna"
+        ];
+
+        const COLOR_THEMES = {
+            classic: { name: "Classic Bright", colors: ["#3369E8", "#D50F25", "#EEB211", "#009925"], bg: "#f1f5f9", dark: false },
+            pastel:  { name: "Soft Pastel",    colors: ["#FF9AA2", "#FFB7B2", "#FFDAC1", "#E2F0CB", "#B5EAD7", "#C7CEEA"], bg: "#fff1f2", dark: false },
+            neon:    { name: "Dark Neon",      colors: ["#FF007F", "#00F0FF", "#7000FF", "#00FF66", "#FFEA00"], bg: "#0f172a", dark: true },
+            ocean:   { name: "Ocean Breeze",   colors: ["#0077B6", "#00B4D8", "#48CAE4", "#023E8A", "#0096C7"], bg: "#f0f9ff", dark: false },
+            sunset:  { name: "Warm Sunset",    colors: ["#F94144", "#F3722C", "#F8961E", "#F9C74F", "#90BE6D"], bg: "#fff7ed", dark: false },
+            custom:  { name: "Custom Colors",  colors: ["#3369E8", "#D50F25", "#EEB211", "#009925", "#9333EA", "#EC4899"], bg: "#f1f5f9", dark: false }
+        };
+
+        // Helper to create rich entry object
+        function createEntryObj(text, extra = {}) {
+            return {
+                id: extra.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+                text: String(text).trim(),
+                weight: extra.weight || 1,
+                hidden: Boolean(extra.hidden),
+                image: extra.image || null,
+                color: extra.color || null
+            };
+        }
+
+        let appState = {
+            title: "Wheel of Names",
+            entries: DEFAULT_NAMES.map(name => createEntryObj(name)),
+            results: [],
+            settings: {
+                spinDuration: 10,
+                theme: "classic",
+                customColors: ["#3369E8", "#D50F25", "#EEB211", "#009925", "#9333EA", "#EC4899"],
+                tickSound: "classic",
+                winnerSound: "fanfare",
+                spinningBannerText: "",
+                showSpinProgress: false,
+                allowManualStop: true,
+                idleSpin: true,
+                showWinnerPopup: true,
+                animateWinningSlice: true,
+                winnerTitle: "We have a winner!",
+                confettiEnabled: true,
+                autoRemoveWinner: false,
+                showSliceBorders: true,
+                centerImage: null,
+                hubSizeRatio: 0.14,
+                customBgColor: null,
+                customBgImage: null,
+                eliminationMode: false,
+                voiceAnnouncer: false,
+                prizeQueue: []
+            }
+        };
+
+        // Wheel Physics & Animation Variables
+        let currentAngle = 0;
+        let isSpinning = false;
+        let spinStartTime = 0;
+        let spinStartAngle = 0;
+        let spinTotalRotation = 0;
+        let lastSliceIndex = -1;
+        let currentWinner = null;
+        let winningSliceHighlightId = null;
+        let autoRemoveTimeout = null;
+        let editorMode = "text"; // 'text' | 'advanced'
+        let pendingSliceImageId = null;
+        const imageCache = new Map(); // Cache HTMLImageElement by dataURL
+
+        // DOM Elements
+        const wheelCanvas = document.getElementById("wheelCanvas");
+        const ctx = wheelCanvas.getContext("2d");
+        const entriesTextarea = document.getElementById("entriesTextarea");
+        const entriesCountBadge = document.getElementById("entriesCountBadge");
+        const resultsCountBadge = document.getElementById("resultsCountBadge");
+        const resultsList = document.getElementById("resultsList");
+
+        // Returns only visible (non-hidden) entries that appear on the wheel
+        function getActiveEntries() {
+            return appState.entries.filter(e => !e.hidden && e.text.length > 0);
+        }
+
+        // Preload image into cache for smooth 60fps canvas rendering
+        function getCachedImage(dataUrl) {
+            if (!dataUrl) return null;
+            if (imageCache.has(dataUrl)) {
+                const img = imageCache.get(dataUrl);
+                return img.complete && img.naturalWidth > 0 ? img : null;
+            }
+            const img = new Image();
+            img.src = dataUrl;
+            imageCache.set(dataUrl, img);
+            return null;
+        }
+
+        // ==========================================
+        // 2. WEB AUDIO API SYNTHESIZER (MULTIPLE SOUNDS)
+        // ==========================================
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === "suspended") {
+                audioCtx.resume();
+            }
+        }
+
+        function playTickSound(overrideStyle = null) {
+            const style = overrideStyle || appState.settings.tickSound;
+            if (style === "none") return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                if (style === "classic") {
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(650, now);
+                    osc.frequency.exponentialRampToValueAtTime(160, now + 0.035);
+                    gain.gain.setValueAtTime(0.28, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+                } else if (style === "soft") {
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(900, now);
+                    osc.frequency.exponentialRampToValueAtTime(300, now + 0.02);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+                } else if (style === "arcade") {
+                    osc.type = "square";
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.setValueAtTime(780, now + 0.015);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+                } else if (style === "bell") {
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(1320, now);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                }
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(now + 0.09);
+            } catch (e) {}
+        }
+
+        function playWinnerSound(overrideStyle = null) {
+            const style = overrideStyle || appState.settings.winnerSound;
+            if (style === "none") return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+
+                if (style === "fanfare") {
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = idx === notes.length - 1 ? "triangle" : "sine";
+                        const start = now + idx * 0.09;
+                        const dur = idx === notes.length - 1 ? 0.9 : 0.45;
+                        osc.frequency.setValueAtTime(freq, start);
+                        gain.gain.setValueAtTime(0.001, start);
+                        gain.gain.linearRampToValueAtTime(0.22, start + 0.03);
+                        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(start);
+                        osc.stop(start + dur + 0.05);
+                    });
+                } else if (style === "tada") {
+                    [587.33, 880].forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = "triangle";
+                        const start = now + idx * 0.16;
+                        const dur = idx === 0 ? 0.15 : 0.85;
+                        osc.frequency.setValueAtTime(freq, start);
+                        gain.gain.setValueAtTime(0.25, start);
+                        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(start);
+                        osc.stop(start + dur + 0.05);
+                    });
+                } else if (style === "applause") {
+                    // Synthesized warm crowd applause using filtered white noise bursts
+                    const bufferSize = audioCtx.sampleRate * 1.6;
+                    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+                    }
+                    const noise = audioCtx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = "bandpass";
+                    filter.frequency.value = 1100;
+                    filter.Q.value = 0.7;
+
+                    const gain = audioCtx.createGain();
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.linearRampToValueAtTime(0.35, now + 0.25);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    noise.start(now);
+                }
+            } catch (e) {}
+        }
+
+        function previewTickSound() {
+            const val = document.getElementById("tickSoundSelect").value;
+            playTickSound(val);
+        }
+
+        function previewWinnerSound() {
+            const val = document.getElementById("winnerSoundSelect").value;
+            playWinnerSound(val);
+        }
+
+        // ==========================================
+        // 3. WEIGHTED CANVAS RENDERING ENGINE
+        // ==========================================
+        function resizeCanvas() {
+            const container = document.getElementById("canvasContainer");
+            const size = container.clientWidth;
+            const dpr = window.devicePixelRatio || 1;
+            wheelCanvas.width = size * dpr;
+            wheelCanvas.height = size * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawWheel();
+        }
+
+        function getActiveColors() {
+            if (appState.settings.theme === "custom") {
+                return appState.settings.customColors;
+            }
+            return COLOR_THEMES[appState.settings.theme]?.colors || COLOR_THEMES.classic.colors;
+        }
+
+        function getContrastTextColor(hexColor) {
+            const hex = hexColor.replace("#", "");
+            const r = parseInt(hex.substr(0, 2), 16);
+            const g = parseInt(hex.substr(2, 2), 16);
+            const b = parseInt(hex.substr(4, 2), 16);
+            const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+            return (yiq >= 145) ? "#1e293b" : "#ffffff";
+        }
+
+        // Compute angular segments accounting for custom slice weights
+        function getWeightedSegments() {
+            const active = getActiveEntries();
+            if (active.length === 0) return [];
+            const totalWeight = active.reduce((sum, item) => sum + (Math.max(1, Number(item.weight) || 1)), 0);
+            let accAngle = 0;
+            return active.map((item, idx) => {
+                const w = Math.max(1, Number(item.weight) || 1);
+                const arc = (w / totalWeight) * (2 * Math.PI);
+                const seg = {
+                    entry: item,
+                    index: idx,
+                    startOffset: accAngle,
+                    endOffset: accAngle + arc,
+                    arc: arc
+                };
+                accAngle += arc;
+                return seg;
+            });
+        }
+
+        function drawWheel() {
+            const container = document.getElementById("canvasContainer");
+            const size = container.clientWidth;
+            if (size <= 0) return;
+
+            const centerX = size / 2;
+            const centerY = size / 2;
+            const radius = (size / 2) - 18;
+            const segments = getWeightedSegments();
+            const colors = getActiveColors();
+
+            ctx.clearRect(0, 0, size, size);
+
+            // Outer rim ring
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius + 5, 0, 2 * Math.PI);
+            ctx.fillStyle = appState.settings.theme === "neon" ? "#1e293b" : "#ffffff";
+            ctx.fill();
+            ctx.restore();
+
+            if (segments.length === 0) {
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+                ctx.fillStyle = "#cbd5e1";
+                ctx.fill();
+                ctx.fillStyle = "#475569";
+                ctx.font = "700 18px Inter, sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("Add entries to spin", centerX, centerY - radius * 0.45);
+            } else {
+                const numSlices = segments.length;
+                segments.forEach((seg, i) => {
+                    const startAngle = currentAngle + seg.startOffset;
+                    const endAngle = currentAngle + seg.endOffset;
+                    const midAngle = startAngle + seg.arc / 2;
+
+                    let colorIndex = i % colors.length;
+                    if (i === numSlices - 1 && numSlices > 1 && colorIndex === 0) {
+                        colorIndex = Math.min(1, colors.length - 1);
+                    }
+                    const fillColor = seg.entry.color || colors[colorIndex];
+
+                    // Winning slice pulse effect
+                    const isWinningHighlight = !isSpinning && appState.settings.animateWinningSlice && winningSliceHighlightId === seg.entry.id;
+                    const pulseOffset = isWinningHighlight ? Math.sin(performance.now() / 140) * 5 : 0;
+
+                    ctx.save();
+                    if (isWinningHighlight) {
+                        ctx.translate(Math.cos(midAngle) * pulseOffset, Math.sin(midAngle) * pulseOffset);
+                    }
+
+                    ctx.beginPath();
+                    ctx.moveTo(centerX, centerY);
+                    ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                    ctx.closePath();
+                    ctx.fillStyle = fillColor;
+                    ctx.fill();
+
+                    if (isWinningHighlight) {
+                        ctx.lineWidth = 4;
+                        ctx.strokeStyle = "#facc15";
+                        ctx.stroke();
+                    } else if (appState.settings.showSliceBorders && numSlices <= 160) {
+                        ctx.lineWidth = numSlices > 60 ? 0.75 : 2;
+                        ctx.strokeStyle = "#ffffff";
+                        ctx.stroke();
+                    }
+
+                    // Draw Slice Image & Label
+                    ctx.translate(centerX, centerY);
+                    ctx.rotate(midAngle);
+
+                    const hubRadius = Math.max(22, radius * (Number(appState.settings.hubSizeRatio) || 0.14));
+                    const sliceImg = getCachedImage(seg.entry.image);
+                    let rightPadding = 16;
+
+                    if (sliceImg && seg.arc > 0.12) {
+                        const imgSize = Math.min(34, radius * 0.15, seg.arc * radius * 0.48);
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(radius - 14 - imgSize / 2, 0, imgSize / 2, 0, Math.PI * 2);
+                        ctx.clip();
+                        ctx.drawImage(sliceImg, radius - 14 - imgSize, -imgSize / 2, imgSize, imgSize);
+                        ctx.restore();
+                        rightPadding = 20 + imgSize;
+                    }
+
+                    const textColor = getContrastTextColor(fillColor);
+                    ctx.fillStyle = textColor;
+
+                    let fontSize = Math.min(23, Math.max(10, (radius * 0.85) / Math.max(numSlices * 0.45, 5)));
+                    if (numSlices <= 6) fontSize = Math.min(25, radius * 0.105);
+                    ctx.font = `600 ${Math.round(fontSize)}px Inter, sans-serif`;
+                    ctx.textAlign = "right";
+                    ctx.textBaseline = "middle";
+
+                    let label = seg.entry.text;
+                    if (seg.entry.weight > 1) {
+                        label += ` (${seg.entry.weight}x)`;
+                    }
+                    const maxTextWidth = Math.max(24, radius - hubRadius - rightPadding - 10);
+                    if (ctx.measureText(label).width > maxTextWidth) {
+                        while (label.length > 1 && ctx.measureText(label + "…").width > maxTextWidth) {
+                            label = label.slice(0, -1);
+                        }
+                        label += "…";
+                    }
+
+                    ctx.fillText(label, radius - rightPadding, 0);
+                    ctx.restore();
+                });
+            }
+
+            // Center Hub Circle (Supports Custom Center Logo Image!)
+            const hubRadius = Math.max(22, radius * (Number(appState.settings.hubSizeRatio) || 0.14));
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, hubRadius, 0, 2 * Math.PI);
+            ctx.fillStyle = "#ffffff";
+            ctx.shadowColor = "rgba(0, 0, 0, 0.25)";
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetY = 2;
+            ctx.fill();
+            ctx.restore();
+
+            const centerImg = getCachedImage(appState.settings.centerImage);
+            if (centerImg) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, hubRadius - 2, 0, Math.PI * 2);
+                ctx.clip();
+                ctx.drawImage(centerImg, centerX - hubRadius + 2, centerY - hubRadius + 2, (hubRadius - 2) * 2, (hubRadius - 2) * 2);
+                ctx.restore();
+            } else if (!isSpinning && segments.length > 0) {
+                ctx.save();
+                ctx.fillStyle = "#334155";
+                ctx.font = `800 ${Math.max(10, Math.round(hubRadius * 0.34))}px Inter, sans-serif`;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("SPIN", centerX, centerY);
+                ctx.restore();
+            }
+
+            // Right-Side Pointer / Ticker
+            drawPointer(centerX, centerY, radius);
+        }
+
+        function drawPointer(centerX, centerY, radius) {
+            const tipX = centerX + radius - 6;
+            const tipY = centerY;
+            const pointerWidth = 28;
+            const pointerHeight = 26;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(tipX, tipY);
+            ctx.lineTo(tipX + pointerWidth, tipY - pointerHeight / 2);
+            ctx.lineTo(tipX + pointerWidth, tipY + pointerHeight / 2);
+            ctx.closePath();
+
+            ctx.fillStyle = "#f8fafc";
+            ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetX = -2;
+            ctx.shadowOffsetY = 2;
+            ctx.fill();
+
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = "#334155";
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 4. SPIN PHYSICS, PROGRESS & VOICE ANNOUNCER
+        // ==========================================
+        function easeOutQuint(t) {
+            return 1 - Math.pow(1 - t, 5);
+        }
+
+        function getSegmentAtPointer(angle) {
+            const segments = getWeightedSegments();
+            if (segments.length === 0) return null;
+            const normalizedAngle = ((2 * Math.PI) - (angle % (2 * Math.PI))) % (2 * Math.PI);
+            for (let i = 0; i < segments.length; i++) {
+                if (normalizedAngle >= segments[i].startOffset && normalizedAngle < segments[i].endOffset) {
+                    return segments[i];
+                }
+            }
+            return segments[segments.length - 1];
+        }
+
+        function triggerSpin() {
+            if (isSpinning) return;
+            const active = getActiveEntries();
+            if (active.length === 0) {
+                showToast("Please add or unhide at least one entry to spin!");
+                return;
+            }
+
+            // If Elimination Mode is on and only 1 left, announce champion!
+            if (appState.settings.eliminationMode && active.length === 1) {
+                showToast(`🏆 Grand Champion is already ${active[0].text}!`);
+                return;
+            }
+
+            initAudio();
+            isSpinning = true;
+            winningSliceHighlightId = null;
+            spinStartTime = performance.now();
+            spinStartAngle = currentAngle;
+
+            const durationSec = appState.settings.spinDuration;
+            const minSpins = Math.max(4, Math.floor(durationSec * 0.85));
+            const randomExtra = Math.random() * 2 * Math.PI;
+            spinTotalRotation = (minSpins * 2 * Math.PI) + randomExtra;
+
+            const startSeg = getSegmentAtPointer(currentAngle);
+            lastSliceIndex = startSeg ? startSeg.index : -1;
+
+            document.getElementById("bottomSpinBtn").disabled = true;
+            document.getElementById("bottomSpinBtn").classList.add("opacity-60", "cursor-not-allowed");
+            if (appState.settings.allowManualStop) {
+                document.getElementById("quickStopBtn").classList.remove("hidden");
+            }
+            if (appState.settings.showSpinProgress) {
+                document.getElementById("spinProgressWrapper").classList.remove("hidden");
+                document.getElementById("spinProgressBar").style.width = "0%";
+            }
+            updateLiveBanner();
+        }
+
+        function forceStopSpin() {
+            if (!isSpinning) return;
+            // Fast-forward remaining time to last 0.45s for smooth quick stop
+            const durationMs = appState.settings.spinDuration * 1000;
+            spinStartTime = performance.now() - Math.max(0, durationMs - 450);
+            document.getElementById("quickStopBtn").classList.add("hidden");
+        }
+
+        function animationLoop(now) {
+            if (isSpinning) {
+                const elapsed = (now - spinStartTime) / 1000;
+                const duration = appState.settings.spinDuration;
+                const progress = Math.min(elapsed / duration, 1);
+
+                if (appState.settings.showSpinProgress) {
+                    document.getElementById("spinProgressBar").style.width = `${Math.round(progress * 100)}%`;
+                }
+
+                const easedProgress = easeOutQuint(progress);
+                currentAngle = spinStartAngle + (spinTotalRotation * easedProgress);
+
+                const currentSeg = getSegmentAtPointer(currentAngle);
+                if (currentSeg && currentSeg.index !== lastSliceIndex) {
+                    playTickSound();
+                    lastSliceIndex = currentSeg.index;
+                }
+
+                if (progress >= 1) {
+                    isSpinning = false;
+                    currentAngle = currentAngle % (2 * Math.PI);
+                    document.getElementById("bottomSpinBtn").disabled = false;
+                    document.getElementById("bottomSpinBtn").classList.remove("opacity-60", "cursor-not-allowed");
+                    document.getElementById("quickStopBtn").classList.add("hidden");
+                    document.getElementById("spinProgressWrapper").classList.add("hidden");
+                    updateLiveBanner();
+                    onSpinComplete();
+                }
+            } else if (appState.settings.idleSpin) {
+                currentAngle = (currentAngle + 0.0022) % (2 * Math.PI);
+            }
+
+            drawWheel();
+            requestAnimationFrame(animationLoop);
+        }
+
+        function speakWinnerAnnouncement(name, prize) {
+            if (!appState.settings.voiceAnnouncer || !("speechSynthesis" in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const text = prize
+                    ? `Congratulations ${name}! You won ${prize}!`
+                    : (appState.settings.eliminationMode ? `${name} has been eliminated!` : `The winner is ${name}!`);
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 1.02;
+                utterance.pitch = 1.05;
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {}
+        }
+
+        function onSpinComplete() {
+            const winSeg = getSegmentAtPointer(currentAngle);
+            if (!winSeg) return;
+
+            const winnerEntry = winSeg.entry;
+            currentWinner = winnerEntry;
+            winningSliceHighlightId = winnerEntry.id;
+
+            // Check Prize Queue (pop next prize if configured)
+            let assignedPrize = null;
+            if (Array.isArray(appState.settings.prizeQueue) && appState.settings.prizeQueue.length > 0) {
+                assignedPrize = appState.settings.prizeQueue.shift();
+                const prizeBox = document.getElementById("prizeQueueTextarea");
+                if (prizeBox) prizeBox.value = appState.settings.prizeQueue.join("\n");
+            }
+
+            const isElimination = appState.settings.eliminationMode;
+
+            // Record in Results History
+            appState.results.unshift({
+                id: Date.now().toString(),
+                name: winnerEntry.text,
+                prize: assignedPrize,
+                eliminated: isElimination,
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+            renderResultsList();
+            saveStateToLocalStorage();
+
+            // Audio, Voice & Confetti
+            playWinnerSound();
+            speakWinnerAnnouncement(winnerEntry.text, assignedPrize);
+            if (appState.settings.confettiEnabled) {
+                launchConfetti();
+            }
+
+            // Elimination Mode auto-removes spun entry and checks for Grand Champion
+            if (isElimination) {
+                appState.entries = appState.entries.filter(e => e.id !== winnerEntry.id);
+                syncUIFromEntries();
+                const remaining = getActiveEntries();
+                if (remaining.length === 1) {
+                    const champ = remaining[0];
+                    setTimeout(() => {
+                        launchConfetti();
+                        playWinnerSound();
+                        openWinnerModal(champ, "🏆 GRAND CHAMPION (Last One Standing)!");
+                    }, 500);
+                    return;
+                } else {
+                    showToast(`❌ Eliminated: ${winnerEntry.text} (${remaining.length} left)`);
+                    return;
+                }
+            }
+
+            if (appState.settings.showWinnerPopup) {
+                openWinnerModal(winnerEntry, assignedPrize);
+            }
+
+            if (appState.settings.autoRemoveWinner) {
+                clearTimeout(autoRemoveTimeout);
+                autoRemoveTimeout = setTimeout(() => {
+                    removeWinner(false);
+                }, 2500);
+            }
+        }
+
+        // ==========================================
+        // 5. CONFETTI PARTICLE SYSTEM
+        // ==========================================
+        const confettiCanvas = document.getElementById("confettiCanvas");
+        const confettiCtx = confettiCanvas.getContext("2d");
+        let confettiParticles = [];
+        let confettiAnimId = null;
+
+        function launchConfetti() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+            confettiParticles = [];
+
+            const colors = ["#3369E8", "#D50F25", "#EEB211", "#009925", "#FF007F", "#00F0FF"];
+            for (let i = 0; i < 150; i++) {
+                confettiParticles.push({
+                    x: Math.random() * confettiCanvas.width,
+                    y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+                    w: Math.random() * 10 + 6,
+                    h: Math.random() * 6 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vx: (Math.random() - 0.5) * 4.5,
+                    vy: Math.random() * 4 + 2.5,
+                    rotation: Math.random() * 360,
+                    rotationSpeed: (Math.random() - 0.5) * 10
+                });
+            }
+
+            if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+            updateConfetti();
+        }
+
+        function updateConfetti() {
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            let activeCount = 0;
+
+            confettiParticles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.rotation += p.rotationSpeed;
+
+                if (p.y < confettiCanvas.height + 20) {
+                    activeCount++;
+                    confettiCtx.save();
+                    confettiCtx.translate(p.x, p.y);
+                    confettiCtx.rotate((p.rotation * Math.PI) / 180);
+                    confettiCtx.fillStyle = p.color;
+                    confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    confettiCtx.restore();
+                }
+            });
+
+            if (activeCount > 0) {
+                confettiAnimId = requestAnimationFrame(updateConfetti);
+            } else {
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+        }
+
+        // ==========================================
+        // 6. ENTRIES MANAGEMENT (TEXT + ADVANCED RICH EDITOR)
+        // ==========================================
+        function setEntryEditorMode(mode) {
+            editorMode = mode;
+            const textBtn = document.getElementById("modeTextBtn");
+            const advBtn = document.getElementById("modeAdvancedBtn");
+            const textContainer = document.getElementById("textEditorContainer");
+            const advContainer = document.getElementById("advancedEditorContainer");
+
+            if (mode === "text") {
+                textBtn.className = "px-2 py-1 text-[11px] font-bold rounded-md bg-white text-blue-600 shadow-sm transition";
+                advBtn.className = "px-2 py-1 text-[11px] font-bold rounded-md text-slate-500 hover:text-slate-800 transition flex items-center gap-1";
+                textContainer.classList.remove("hidden");
+                advContainer.classList.add("hidden");
+                advContainer.classList.remove("flex");
+            } else {
+                advBtn.className = "px-2 py-1 text-[11px] font-bold rounded-md bg-white text-blue-600 shadow-sm transition flex items-center gap-1";
+                textBtn.className = "px-2 py-1 text-[11px] font-bold rounded-md text-slate-500 hover:text-slate-800 transition";
+                advContainer.classList.remove("hidden");
+                advContainer.classList.add("flex");
+                textContainer.classList.add("hidden");
+                renderAdvancedEntriesList();
+            }
+        }
+
+        function syncEntriesFromTextarea() {
+            const rawLines = entriesTextarea.value.split("\n").map(l => l.trim()).filter(l => l.length > 0);
+            // Preserve metadata (image, weight, color) by index/text match when typing in text mode
+            const oldPool = [...appState.entries];
+            appState.entries = rawLines.map(line => {
+                const matchIdx = oldPool.findIndex(item => item.text === line);
+                if (matchIdx !== -1) {
+                    const matched = oldPool.splice(matchIdx, 1)[0];
+                    return matched;
+                }
+                return createEntryObj(line);
+            });
+            updateEntryBadgesAndSave();
+        }
+
+        function syncUIFromEntries() {
+            entriesTextarea.value = appState.entries.map(e => e.text).join("\n");
+            if (editorMode === "advanced") {
+                renderAdvancedEntriesList();
+            }
+            updateEntryBadgesAndSave();
+        }
+
+        function updateEntryBadgesAndSave() {
+            const active = getActiveEntries();
+            const hiddenCount = appState.entries.filter(e => e.hidden).length;
+            entriesCountBadge.textContent = active.length;
+            document.getElementById("activeSlicesSummary").textContent = `${active.length} active slice${active.length === 1 ? '' : 's'} on wheel`;
+
+            const unhideBtn = document.getElementById("unhideAllBtn");
+            if (hiddenCount > 0) {
+                unhideBtn.classList.remove("hidden");
+                document.getElementById("hiddenCountText").textContent = hiddenCount;
+            } else {
+                unhideBtn.classList.add("hidden");
+            }
+            saveStateToLocalStorage();
+        }
+
+        entriesTextarea.addEventListener("input", syncEntriesFromTextarea);
+
+        function renderAdvancedEntriesList() {
+            const list = document.getElementById("advancedEntriesList");
+            list.innerHTML = "";
+
+            if (appState.entries.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">No entries yet. Add one above!</p>`;
+                return;
+            }
+
+            appState.entries.forEach((entry, index) => {
+                const row = document.createElement("div");
+                row.className = `flex items-center justify-between gap-1.5 p-2 rounded-xl border transition ${
+                    entry.hidden ? "bg-slate-100/80 border-slate-200 opacity-60" : "bg-white border-slate-200 hover:border-blue-300"
+                }`;
+
+                const imgThumb = entry.image
+                    ? `<img src="${entry.image}" class="w-7 h-7 rounded-full object-cover border border-slate-300 shrink-0">`
+                    : `<span class="w-7 h-7 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-xs shrink-0"><i class="fa-regular fa-image"></i></span>`;
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                        <button onclick="triggerSliceImageUpload('${entry.id}')" title="Upload slice photo" class="hover:opacity-80 transition shrink-0">
+                            ${imgThumb}
+                        </button>
+                        <input type="text" value="${escapeHtml(entry.text)}" onchange="updateEntryText('${entry.id}', this.value)" class="w-full text-xs font-semibold text-slate-800 bg-transparent border-b border-transparent focus:border-blue-500 focus:outline-none truncate select-text">
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <div class="flex items-center bg-slate-100 rounded px-1" title="Slice Weight / Odds Multiplier">
+                            <span class="text-[10px] text-slate-400 mr-0.5">W:</span>
+                            <input type="number" min="1" max="50" value="${entry.weight}" onchange="updateEntryWeight('${entry.id}', this.value)" class="w-8 text-[11px] font-bold text-center bg-transparent focus:outline-none select-text">
+                        </div>
+                        <button onclick="toggleEntryVisibility('${entry.id}')" class="p-1.5 text-slate-500 hover:text-blue-600 rounded" title="${entry.hidden ? 'Show on wheel' : 'Hide from wheel'}">
+                            <i class="fa-solid ${entry.hidden ? 'fa-eye-slash text-amber-600' : 'fa-eye'} text-xs"></i>
+                        </button>
+                        <button onclick="cloneEntry('${entry.id}')" class="p-1.5 text-slate-400 hover:text-emerald-600 rounded" title="Duplicate entry">
+                            <i class="fa-regular fa-clone text-xs"></i>
+                        </button>
+                        <button onclick="deleteSingleEntry('${entry.id}')" class="p-1.5 text-slate-400 hover:text-red-600 rounded" title="Delete entry">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function addSingleAdvancedEntry() {
+            const input = document.getElementById("quickAddEntryInput");
+            const val = input.value.trim();
+            if (!val) return;
+            appState.entries.push(createEntryObj(val));
+            input.value = "";
+            syncUIFromEntries();
+        }
+
+        function updateEntryText(id, newText) {
+            const target = appState.entries.find(e => e.id === id);
+            if (target && newText.trim()) {
+                target.text = newText.trim();
+                syncUIFromEntries();
+            }
+        }
+
+        function updateEntryWeight(id, newWeight) {
+            const target = appState.entries.find(e => e.id === id);
+            if (target) {
+                target.weight = Math.max(1, Math.min(100, parseInt(newWeight, 10) || 1));
+                updateEntryBadgesAndSave();
+            }
+        }
+
+        function toggleEntryVisibility(id) {
+            const target = appState.entries.find(e => e.id === id);
+            if (target) {
+                target.hidden = !target.hidden;
+                syncUIFromEntries();
+            }
+        }
+
+        function unhideAllEntries() {
+            appState.entries.forEach(e => e.hidden = false);
+            syncUIFromEntries();
+            showToast("All entries are now visible on the wheel");
+        }
+
+        function cloneEntry(id) {
+            const idx = appState.entries.findIndex(e => e.id === id);
+            if (idx !== -1) {
+                const orig = appState.entries[idx];
+                const copy = createEntryObj(orig.text, { weight: orig.weight, image: orig.image, color: orig.color });
+                appState.entries.splice(idx + 1, 0, copy);
+                syncUIFromEntries();
+                showToast(`Duplicated "${orig.text}"`);
+            }
+        }
+
+        function deleteSingleEntry(id) {
+            appState.entries = appState.entries.filter(e => e.id !== id);
+            syncUIFromEntries();
+        }
+
+        function triggerSliceImageUpload(entryId) {
+            pendingSliceImageId = entryId;
+            document.getElementById("sliceImageUploadInput").click();
+        }
+
+        function handleSliceImageSelected(event) {
+            const file = event.target.files[0];
+            if (!file || !pendingSliceImageId) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // Resize image to lightweight thumbnail (128x128) so localStorage stays fast
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement("canvas");
+                    canvas.width = 128;
+                    canvas.height = 128;
+                    const c = canvas.getContext("2d");
+                    c.drawImage(img, 0, 0, 128, 128);
+                    const compressed = canvas.toDataURL("image/jpeg", 0.8);
+                    const target = appState.entries.find(item => item.id === pendingSliceImageId);
+                    if (target) {
+                        target.image = compressed;
+                        syncUIFromEntries();
+                        showToast(`Added photo to "${target.text}"`);
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = "";
+        }
+
+        function shuffleEntries() {
+            if (appState.entries.length < 2) return;
+            for (let i = appState.entries.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [appState.entries[i], appState.entries[j]] = [appState.entries[j], appState.entries[i]];
+            }
+            syncUIFromEntries();
+            showToast("Entries shuffled");
+        }
+
+        function sortEntries() {
+            if (appState.entries.length < 2) return;
+            appState.entries.sort((a, b) => a.text.localeCompare(b.text, undefined, { sensitivity: 'base' }));
+            syncUIFromEntries();
+            showToast("Entries sorted A-Z");
+        }
+
+        function removeDuplicateEntries() {
+            const seen = new Set();
+            const before = appState.entries.length;
+            appState.entries = appState.entries.filter(e => {
+                const key = e.text.toLowerCase();
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            });
+            const removed = before - appState.entries.length;
+            syncUIFromEntries();
+            showToast(removed > 0 ? `Removed ${removed} duplicate(s)` : "No duplicates found");
+        }
+
+        function clearEntries() {
+            appState.entries = [];
+            syncUIFromEntries();
+            showToast("All entries cleared");
+        }
+
+        function addSampleEntries() {
+            appState.entries = DEFAULT_NAMES.map(name => createEntryObj(name));
+            syncUIFromEntries();
+            showToast("Sample names loaded");
+        }
+
+        function handleNewWheel() {
+            appState.title = "Wheel of Names";
+            appState.entries = [];
+            appState.results = [];
+            winningSliceHighlightId = null;
+            document.getElementById("headerWheelTitle").textContent = appState.title;
+            syncUIFromEntries();
+            renderResultsList();
+            showToast("Started a new blank wheel");
+        }
+
+        // Bulk Numbers & TXT/CSV Import
+        function openBulkAddModal() {
+            openModal("bulkAddModal");
+        }
+
+        function generateBulkNumbers(replaceExisting = false) {
+            const prefix = document.getElementById("bulkPrefix").value;
+            const start = parseInt(document.getElementById("bulkStart").value, 10) || 1;
+            const end = parseInt(document.getElementById("bulkEnd").value, 10) || 10;
+            if (end < start) {
+                showToast("End number must be greater than or equal to Start number");
+                return;
+            }
+            const generated = [];
+            for (let i = start; i <= end; i++) {
+                generated.push(createEntryObj(`${prefix}${i}`));
+            }
+            appState.entries = replaceExisting ? generated : [...appState.entries, ...generated];
+            syncUIFromEntries();
+            closeModal("bulkAddModal");
+            showToast(`Added ${generated.length} numbered entries`);
+        }
+
+        function importTextOrCsvEntries(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const lines = e.target.result.split(/\r?\n/)
+                    .map(line => line.split(",")[0].replace(/^"|"$/g, "").trim())
+                    .filter(line => line.length > 0);
+                if (lines.length > 0) {
+                    appState.entries = [...appState.entries, ...lines.map(l => createEntryObj(l))];
+                    syncUIFromEntries();
+                    closeModal("bulkAddModal");
+                    showToast(`Imported ${lines.length} entries`);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = "";
+        }
+
+        // ==========================================
+        // 7. RESULTS TAB & TEAM GENERATOR
+        // ==========================================
+        function renderResultsList() {
+            resultsCountBadge.textContent = appState.results.length;
+            resultsList.innerHTML = "";
+
+            if (appState.results.length === 0) {
+                resultsList.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i class="fa-solid fa-trophy text-3xl mb-2 opacity-40"></i>
+                        <p class="text-sm font-medium">No winners drawn yet</p>
+                        <p class="text-xs mt-1">Spin the wheel to record results here</p>
+                    </div>
+                `;
+                return;
+            }
+
+            appState.results.forEach((item, index) => {
+                const row = document.createElement("div");
+                row.className = "flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-xl group";
+                const prizeTag = item.prize
+                    ? `<span class="block text-[11px] font-bold text-amber-700"><i class="fa-solid fa-gift mr-1"></i>${escapeHtml(item.prize)}</span>`
+                    : (item.eliminated ? `<span class="block text-[10px] font-semibold text-rose-600">Eliminated</span>` : "");
+
+                row.innerHTML = `
+                    <div class="flex items-center space-x-2.5 overflow-hidden">
+                        <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center shrink-0">
+                            ${appState.results.length - index}
+                        </span>
+                        <div class="truncate">
+                            <span class="font-semibold text-slate-800 text-sm block truncate">${escapeHtml(item.name)}</span>
+                            ${prizeTag}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 ml-2">
+                        <span class="text-[11px] text-slate-400">${item.timestamp}</span>
+                        <button onclick="deleteSingleResult(${index})" class="text-slate-300 hover:text-red-500 transition p-1" title="Remove record">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
+                `;
+                resultsList.appendChild(row);
+            });
+        }
+
+        function deleteSingleResult(index) {
+            appState.results.splice(index, 1);
+            renderResultsList();
+            saveStateToLocalStorage();
+        }
+
+        function sortResults() {
+            if (appState.results.length < 2) return;
+            appState.results.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+            renderResultsList();
+            saveStateToLocalStorage();
+        }
+
+        function copyResultsToClipboard() {
+            if (appState.results.length === 0) return;
+            const text = appState.results.map((r, i) => `${i + 1}. ${r.name}${r.prize ? ` (${r.prize})` : ''} - ${r.timestamp}`).join("\n");
+            navigator.clipboard.writeText(text);
+            showToast("Copied winners list to clipboard");
+        }
+
+        function exportResultsCSV() {
+            if (appState.results.length === 0) {
+                showToast("No results to export yet");
+                return;
+            }
+            const rows = [["Rank", "Name", "Prize / Status", "Time"]];
+            appState.results.forEach((r, idx) => {
+                rows.push([idx + 1, `"${r.name.replace(/"/g, '""')}"`, `"${r.prize || (r.eliminated ? 'Eliminated' : 'Winner')}"`, r.timestamp]);
+            });
+            const csvContent = "data:text/csv;charset=utf-8," + encodeURIComponent(rows.map(e => e.join(",")).join("\n"));
+            const a = document.createElement("a");
+            a.href = csvContent;
+            a.download = "wheel-winners-results.csv";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast("Exported results to CSV");
+        }
+
+        function clearResults() {
+            appState.results = [];
+            renderResultsList();
+            saveStateToLocalStorage();
+            showToast("Results history cleared");
+        }
+
+        // Random Team Generator
+        let latestTeams = [];
+        function generateRandomTeams() {
+            const active = getActiveEntries().map(e => e.text);
+            const numTeams = Math.max(2, Math.min(50, parseInt(document.getElementById("teamCountInput").value, 10) || 2));
+            if (active.length < numTeams) {
+                showToast(`Need at least ${numTeams} active entries to form ${numTeams} teams`);
+                return;
+            }
+            // Fisher-Yates shuffle
+            for (let i = active.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [active[i], active[j]] = [active[j], active[i]];
+            }
+            latestTeams = Array.from({ length: numTeams }, () => []);
+            active.forEach((name, idx) => {
+                latestTeams[idx % numTeams].push(name);
+            });
+
+            const container = document.getElementById("teamsOutputList");
+            container.innerHTML = "";
+            latestTeams.forEach((members, idx) => {
+                const card = document.createElement("div");
+                card.className = "p-3 bg-slate-50 border border-slate-200 rounded-xl";
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-extrabold text-blue-700 uppercase">Team ${idx + 1}</span>
+                        <span class="text-[11px] font-semibold text-slate-400">${members.length} members</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${members.map(m => `<span class="px-2 py-0.5 bg-white border border-slate-200 rounded-md text-xs font-medium text-slate-700">${escapeHtml(m)}</span>`).join("")}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            showToast(`Generated ${numTeams} random teams!`);
+        }
+
+        function copyTeamsToClipboard() {
+            if (latestTeams.length === 0) return;
+            const text = latestTeams.map((t, i) => `Team ${i + 1}: ${t.join(", ")}`).join("\n");
+            navigator.clipboard.writeText(text);
+            showToast("Copied teams to clipboard");
+        }
+
+        function switchTab(tabName) {
+            const tabs = ["entries", "results", "teams"];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab${t.charAt(0).toUpperCase() + t.slice(1)}Btn`);
+                const content = document.getElementById(`${t}TabContent`);
+                if (t === tabName) {
+                    btn.className = "flex-1 py-3 px-3 text-xs sm:text-sm font-semibold border-b-2 border-blue-600 text-blue-600 bg-white flex items-center justify-center space-x-1.5 transition";
+                    content.classList.remove("hidden");
+                    content.classList.add("flex");
+                } else {
+                    btn.className = "flex-1 py-3 px-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center justify-center space-x-1.5 transition";
+                    content.classList.add("hidden");
+                    content.classList.remove("flex");
+                }
+            });
+        }
+
+        // ==========================================
+        // 8. WINNER MODAL (HIDE, REMOVE, REMOVE ALL)
+        // ==========================================
+        function openWinnerModal(winnerEntry, assignedPrize = null) {
+            document.getElementById("winnerNameDisplay").textContent = winnerEntry.text;
+            document.getElementById("winnerModalTitleText").innerHTML = `<i class="fa-solid fa-trophy text-yellow-300"></i><span>${escapeHtml(appState.settings.winnerTitle || "We have a winner!")}</span>`;
+
+            const imgPreview = document.getElementById("winnerImagePreview");
+            if (winnerEntry.image) {
+                imgPreview.src = winnerEntry.image;
+                imgPreview.classList.remove("hidden");
+            } else {
+                imgPreview.classList.add("hidden");
+            }
+
+            const prizeBadge = document.getElementById("winnerPrizeBadge");
+            if (assignedPrize) {
+                document.getElementById("winnerPrizeText").textContent = assignedPrize;
+                prizeBadge.classList.remove("hidden");
+            } else {
+                prizeBadge.classList.add("hidden");
+            }
+
+            const count = appState.entries.filter(e => e.text === winnerEntry.text).length;
+            const duplicateNotice = document.getElementById("duplicateNotice");
+            const removeAllBtn = document.getElementById("removeAllBtn");
+            if (count > 1) {
+                document.getElementById("duplicateCountText").textContent = count;
+                duplicateNotice.classList.remove("hidden");
+                removeAllBtn.classList.remove("hidden");
+            } else {
+                duplicateNotice.classList.add("hidden");
+                removeAllBtn.classList.add("hidden");
+            }
+
+            openModal("winnerModal");
+        }
+
+        function closeWinnerModal() {
+            clearTimeout(autoRemoveTimeout);
+            closeModal("winnerModal");
+        }
+
+        function hideWinnerFromWheel() {
+            clearTimeout(autoRemoveTimeout);
+            if (!currentWinner) return;
+            const target = appState.entries.find(e => e.id === currentWinner.id);
+            if (target) {
+                target.hidden = true;
+                syncUIFromEntries();
+                showToast(`Hid "${target.text}" from wheel`);
+            }
+            closeWinnerModal();
+        }
+
+        function removeWinner(removeAllInstances = false) {
+            clearTimeout(autoRemoveTimeout);
+            if (!currentWinner) return;
+
+            if (removeAllInstances) {
+                appState.entries = appState.entries.filter(e => e.text !== currentWinner.text);
+                showToast(`Removed all instances of "${currentWinner.text}"`);
+            } else {
+                const idx = appState.entries.findIndex(e => e.id === currentWinner.id);
+                if (idx !== -1) {
+                    appState.entries.splice(idx, 1);
+                }
+                showToast(`Removed "${currentWinner.text}"`);
+            }
+
+            syncUIFromEntries();
+            closeWinnerModal();
+        }
+
+        // ==========================================
+        // 9. CUSTOMIZATION MODAL & APPEARANCE ENGINE
+        // ==========================================
+        function switchCustomizeTab(tabName) {
+            ["during", "after", "appearance", "exclusive"].forEach(t => {
+                const btn = document.getElementById(`custTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
+                const panel = document.getElementById(`custPanel${t.charAt(0).toUpperCase() + t.slice(1)}`);
+                if (t === tabName) {
+                    btn.classList.add("border-blue-600", "text-blue-600");
+                    btn.classList.remove("border-transparent", "text-slate-500");
+                    panel.classList.remove("hidden");
+                } else {
+                    btn.classList.remove("border-blue-600", "text-blue-600");
+                    btn.classList.add("border-transparent", "text-slate-500");
+                    panel.classList.add("hidden");
+                }
+            });
+        }
+
+        function openCustomizeModal() {
+            const s = appState.settings;
+            document.getElementById("spinDurationSlider").value = s.spinDuration;
+            document.getElementById("spinDurationValue").textContent = `${s.spinDuration}s`;
+            document.getElementById("tickSoundSelect").value = s.tickSound;
+            document.getElementById("spinningBannerInput").value = s.spinningBannerText || "";
+            document.getElementById("toggleSpinProgress").checked = s.showSpinProgress;
+            document.getElementById("toggleManualStop").checked = s.allowManualStop;
+            document.getElementById("toggleIdleSpin").checked = s.idleSpin;
+
+            document.getElementById("winnerSoundSelect").value = s.winnerSound;
+            document.getElementById("winnerTitleInput").value = s.winnerTitle || "We have a winner!";
+            document.getElementById("toggleShowPopup").checked = s.showWinnerPopup;
+            document.getElementById("toggleAnimateWinner").checked = s.animateWinningSlice;
+            document.getElementById("toggleConfetti").checked = s.confettiEnabled;
+            document.getElementById("toggleAutoRemove").checked = s.autoRemoveWinner;
+
+            document.getElementById("hubSizeSelect").value = String(s.hubSizeRatio || 0.14);
+            document.getElementById("customBgColorInput").value = s.customBgColor || "#f1f5f9";
+            document.getElementById("toggleSliceBorders").checked = s.showSliceBorders;
+
+            document.getElementById("toggleEliminationMode").checked = s.eliminationMode;
+            document.getElementById("toggleVoiceAnnouncer").checked = s.voiceAnnouncer;
+            document.getElementById("prizeQueueTextarea").value = (s.prizeQueue || []).join("\n");
+
+            renderThemeCards();
+            openModal("customizeModal");
+        }
+
+        document.getElementById("spinDurationSlider").addEventListener("input", (e) => {
+            document.getElementById("spinDurationValue").textContent = `${e.target.value}s`;
+        });
+
+        function renderThemeCards() {
+            const grid = document.getElementById("themeSelectorGrid");
+            grid.innerHTML = "";
+
+            Object.entries(COLOR_THEMES).forEach(([key, theme]) => {
+                const isSelected = appState.settings.theme === key;
+                const card = document.createElement("button");
+                card.type = "button";
+                card.className = `p-2.5 rounded-xl border-2 text-left transition flex flex-col gap-1.5 ${
+                    isSelected ? "border-blue-600 bg-blue-50/60" : "border-slate-200 hover:border-slate-300"
+                }`;
+                card.onclick = () => {
+                    appState.settings.theme = key;
+                    renderThemeCards();
+                    applyAppearanceToUI();
+                };
+
+                const swatches = theme.colors.slice(0, 5).map(c => 
+                    `<span class="w-4 h-4 rounded-full border border-white shadow-sm" style="background-color: ${c}"></span>`
+                ).join("");
+
+                card.innerHTML = `
+                    <span class="text-xs font-bold text-slate-700">${theme.name}</span>
+                    <div class="flex items-center -space-x-1">${swatches}</div>
+                `;
+                grid.appendChild(card);
+            });
+
+            const customSection = document.getElementById("customColorsSection");
+            if (appState.settings.theme === "custom") {
+                customSection.classList.remove("hidden");
+                const pickers = document.querySelectorAll(".custom-color-picker");
+                pickers.forEach((picker, idx) => {
+                    if (appState.settings.customColors[idx]) picker.value = appState.settings.customColors[idx];
+                });
+            } else {
+                customSection.classList.add("hidden");
+            }
+        }
+
+        function handleCenterImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                appState.settings.centerImage = e.target.result;
+                showToast("Center logo uploaded!");
+            };
+            reader.readAsDataURL(file);
+            event.target.value = "";
+        }
+
+        function clearCenterImage() {
+            appState.settings.centerImage = null;
+            showToast("Center logo reset to default");
+        }
+
+        function handleBgImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                appState.settings.customBgImage = e.target.result;
+                applyAppearanceToUI();
+                showToast("Background wallpaper applied!");
+            };
+            reader.readAsDataURL(file);
+            event.target.value = "";
+        }
+
+        function clearCustomBg() {
+            appState.settings.customBgImage = null;
+            appState.settings.customBgColor = null;
+            applyAppearanceToUI();
+            showToast("Background reset to theme default");
+        }
+
+        function applyAppearanceToUI() {
+            const theme = COLOR_THEMES[appState.settings.theme] || COLOR_THEMES.classic;
+            const body = document.getElementById("appBody");
+
+            if (appState.settings.customBgImage) {
+                body.style.backgroundImage = `url(${appState.settings.customBgImage})`;
+                body.style.backgroundColor = "";
+            } else {
+                body.style.backgroundImage = "none";
+                body.style.backgroundColor = appState.settings.customBgColor || theme.bg;
+            }
+            updateLiveBanner();
+        }
+
+        function updateLiveBanner() {
+            const bannerText = document.getElementById("spinHintText");
+            if (isSpinning && appState.settings.spinningBannerText.trim()) {
+                bannerText.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-blue-600 mr-1.5"></i> ${escapeHtml(appState.settings.spinningBannerText)}`;
+            } else if (appState.settings.eliminationMode) {
+                bannerText.innerHTML = `<span class="text-amber-700 font-bold"><i class="fa-solid fa-skull-crossbones mr-1"></i> Elimination Mode Active</span> • ${getActiveEntries().length} remaining`;
+            } else {
+                bannerText.innerHTML = `Click the wheel or press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-xs font-mono">Ctrl + Enter</kbd> to spin`;
+            }
+        }
+
+        function saveCustomizations() {
+            const s = appState.settings;
+            s.spinDuration = parseInt(document.getElementById("spinDurationSlider").value, 10);
+            s.tickSound = document.getElementById("tickSoundSelect").value;
+            s.spinningBannerText = document.getElementById("spinningBannerInput").value;
+            s.showSpinProgress = document.getElementById("toggleSpinProgress").checked;
+            s.allowManualStop = document.getElementById("toggleManualStop").checked;
+            s.idleSpin = document.getElementById("toggleIdleSpin").checked;
+
+            s.winnerSound = document.getElementById("winnerSoundSelect").value;
+            s.winnerTitle = document.getElementById("winnerTitleInput").value.trim() || "We have a winner!";
+            s.showWinnerPopup = document.getElementById("toggleShowPopup").checked;
+            s.animateWinningSlice = document.getElementById("toggleAnimateWinner").checked;
+            s.confettiEnabled = document.getElementById("toggleConfetti").checked;
+            s.autoRemoveWinner = document.getElementById("toggleAutoRemove").checked;
+
+            s.hubSizeRatio = parseFloat(document.getElementById("hubSizeSelect").value) || 0.14;
+            const pickedBg = document.getElementById("customBgColorInput").value;
+            if (pickedBg !== "#f1f5f9") {
+                s.customBgColor = pickedBg;
+            }
+            s.showSliceBorders = document.getElementById("toggleSliceBorders").checked;
+
+            if (s.theme === "custom") {
+                const pickers = document.querySelectorAll(".custom-color-picker");
+                s.customColors = Array.from(pickers).map(p => p.value);
+            }
+
+            s.eliminationMode = document.getElementById("toggleEliminationMode").checked;
+            s.voiceAnnouncer = document.getElementById("toggleVoiceAnnouncer").checked;
+            s.prizeQueue = document.getElementById("prizeQueueTextarea").value
+                .split("\n").map(l => l.trim()).filter(l => l.length > 0);
+
+            applyAppearanceToUI();
+            saveStateToLocalStorage();
+            closeModal("customizeModal");
+            showToast("All customizations applied!");
+        }
+
+        // ==========================================
+        // 10. SAVE, LOAD, TEMPLATES & SHAREABLE URL
+        // ==========================================
+        const STORAGE_KEY_CURRENT = "wheelOfNames_currentState_v1";
+        const STORAGE_KEY_SAVED_LIST = "wheelOfNames_savedWheels_v1";
+
+        function saveStateToLocalStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_CURRENT, JSON.stringify(appState));
+            } catch (e) {
+                console.warn("LocalStorage quota warning:", e);
+            }
+        }
+
+        function loadStateFromLocalStorage() {
+            // 1. First check if URL contains shared wheel data (#wheel=...)
+            if (window.location.hash && window.location.hash.startsWith("#wheel=")) {
+                try {
+                    const encoded = window.location.hash.slice(7);
+                    const decoded = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+                    if (decoded && Array.isArray(decoded.entries)) {
+                        appState.title = decoded.title || "Shared Wheel";
+                        appState.entries = decoded.entries.map(e => typeof e === "string" ? createEntryObj(e) : createEntryObj(e.text, e));
+                        document.getElementById("headerWheelTitle").textContent = appState.title;
+                        showToast(`Loaded shared wheel: "${appState.title}"`);
+                        return;
+                    }
+                } catch (e) {}
+            }
+
+            // 2. Otherwise load from browser localStorage (seamlessly upgrading v1 string entries!)
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_CURRENT);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.entries)) {
+                        appState.title = parsed.title || "Wheel of Names";
+                        appState.entries = parsed.entries.map(item =>
+                            typeof item === "string" ? createEntryObj(item) : createEntryObj(item.text, item)
+                        );
+                        appState.results = parsed.results || [];
+                        appState.settings = { ...appState.settings, ...(parsed.settings || {}) };
+                        document.getElementById("headerWheelTitle").textContent = appState.title;
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function openShareModal() {
+            const payload = {
+                title: appState.title,
+                entries: appState.entries.map(e => ({ text: e.text, weight: e.weight, hidden: e.hidden }))
+            };
+            const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+            const baseUrl = window.location.href.split("#")[0];
+            document.getElementById("shareUrlInput").value = `${baseUrl}#wheel=${encoded}`;
+            openModal("shareModal");
+        }
+
+        function copyShareUrl() {
+            const input = document.getElementById("shareUrlInput");
+            input.select();
+            navigator.clipboard.writeText(input.value);
+            showToast("Shareable wheel link copied!");
+        }
+
+        function loadPresetTemplate(type) {
+            if (type === "yesno") {
+                appState.title = "Yes or No";
+                appState.entries = ["YES", "NO", "YES", "NO"].map(t => createEntryObj(t));
+            } else if (type === "numbers") {
+                appState.title = "Numbers 1–20";
+                appState.entries = Array.from({ length: 20 }, (_, i) => createEntryObj(String(i + 1)));
+            } else if (type === "dice") {
+                appState.title = "Dice Roll (1–6)";
+                appState.entries = ["1", "2", "3", "4", "5", "6"].map(t => createEntryObj(t));
+            } else if (type === "prizes") {
+                appState.title = "Raffle Prize Wheel";
+                appState.entries = [
+                    createEntryObj("Grand Jackpot", { weight: 1 }),
+                    createEntryObj("₱500 Cash", { weight: 2 }),
+                    createEntryObj("Free Coffee", { weight: 4 }),
+                    createEntryObj("Spin Again", { weight: 3 }),
+                    createEntryObj("Gift Voucher", { weight: 3 })
+                ];
+            }
+            document.getElementById("headerWheelTitle").textContent = appState.title;
+            syncUIFromEntries();
+            closeModal("openModal");
+            showToast(`Loaded "${appState.title}" template`);
+        }
+
+        function openSaveModal() {
+            document.getElementById("saveWheelTitleInput").value = appState.title !== "Wheel of Names" ? appState.title : "";
+            openModal("saveModal");
+            setTimeout(() => document.getElementById("saveWheelTitleInput").focus(), 100);
+        }
+
+        function saveWheelToStorage() {
+            const titleInput = document.getElementById("saveWheelTitleInput").value.trim();
+            const title = titleInput || `Wheel (${appState.entries.length} entries)`;
+            appState.title = title;
+            document.getElementById("headerWheelTitle").textContent = title;
+
+            try {
+                const existingRaw = localStorage.getItem(STORAGE_KEY_SAVED_LIST);
+                const savedList = existingRaw ? JSON.parse(existingRaw) : [];
+                savedList.unshift({
+                    id: Date.now().toString(),
+                    title: title,
+                    date: new Date().toLocaleDateString(),
+                    entries: JSON.parse(JSON.stringify(appState.entries)),
+                    settings: { ...appState.settings }
+                });
+                localStorage.setItem(STORAGE_KEY_SAVED_LIST, JSON.stringify(savedList));
+                saveStateToLocalStorage();
+                closeModal("saveModal");
+                showToast(`Saved "${title}"`);
+            } catch (e) {
+                showToast("Could not save wheel (storage full)");
+            }
+        }
+
+        function renderSavedWheelsList() {
+            const container = document.getElementById("savedWheelsList");
+            container.innerHTML = "";
+            let savedList = [];
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_SAVED_LIST);
+                savedList = raw ? JSON.parse(raw) : [];
+            } catch (e) {}
+
+            if (savedList.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No custom saved wheels yet.</p>`;
+                return;
+            }
+
+            savedList.forEach(item => {
+                const card = document.createElement("div");
+                card.className = "flex items-center justify-between p-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition";
+                card.innerHTML = `
+                    <div class="cursor-pointer flex-1 overflow-hidden" onclick="loadSavedWheel('${item.id}')">
+                        <div class="font-bold text-sm text-slate-800 truncate">${escapeHtml(item.title)}</div>
+                        <div class="text-xs text-slate-500">${item.entries.length} entries • ${item.date}</div>
+                    </div>
+                    <div class="flex items-center space-x-1 ml-2">
+                        <button onclick="loadSavedWheel('${item.id}')" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg">Open</button>
+                        <button onclick="deleteSavedWheel('${item.id}')" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg" title="Delete">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function loadSavedWheel(id) {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_SAVED_LIST);
+                const savedList = raw ? JSON.parse(raw) : [];
+                const target = savedList.find(w => w.id === id);
+                if (target) {
+                    appState.title = target.title;
+                    appState.entries = target.entries.map(item =>
+                        typeof item === "string" ? createEntryObj(item) : createEntryObj(item.text, item)
+                    );
+                    if (target.settings) appState.settings = { ...appState.settings, ...target.settings };
+                    document.getElementById("headerWheelTitle").textContent = appState.title;
+                    syncUIFromEntries();
+                    applyAppearanceToUI();
+                    closeModal("openModal");
+                    showToast(`Loaded "${target.title}"`);
+                }
+            } catch (e) {}
+        }
+
+        function deleteSavedWheel(id) {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_SAVED_LIST);
+                let savedList = raw ? JSON.parse(raw) : [];
+                savedList = savedList.filter(w => w.id !== id);
+                localStorage.setItem(STORAGE_KEY_SAVED_LIST, JSON.stringify(savedList));
+                renderSavedWheelsList();
+            } catch (e) {}
+        }
+
+        function exportWheelJSON() {
+            const titleInput = document.getElementById("saveWheelTitleInput").value.trim() || appState.title || "wheel-of-names";
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+            const a = document.createElement("a");
+            a.href = dataStr;
+            a.download = `${titleInput.toLowerCase().replace(/\s+/g, "-")}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            closeModal("saveModal");
+            showToast("Wheel exported as JSON");
+        }
+
+        function importWheelJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && Array.isArray(imported.entries)) {
+                        appState.title = imported.title || "Imported Wheel";
+                        appState.entries = imported.entries.map(item =>
+                            typeof item === "string" ? createEntryObj(item) : createEntryObj(item.text, item)
+                        );
+                        appState.results = imported.results || [];
+                        if (imported.settings) appState.settings = { ...appState.settings, ...imported.settings };
+                        document.getElementById("headerWheelTitle").textContent = appState.title;
+                        syncUIFromEntries();
+                        renderResultsList();
+                        applyAppearanceToUI();
+                        closeModal("openModal");
+                        showToast("Wheel imported successfully!");
+                    } else {
+                        showToast("Invalid wheel JSON file");
+                    }
+                } catch (err) {
+                    showToast("Error reading JSON file");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = "";
+        }
+
+        // ==========================================
+        // 11. UI HELPERS, FOCUS MODE & SHORTCUTS
+        // ==========================================
+        function toggleFocusMode() {
+            document.body.classList.toggle("focus-mode");
+            const isFocus = document.body.classList.contains("focus-mode");
+            document.getElementById("restorePanelBtn").classList.toggle("hidden", !isFocus);
+            setTimeout(resizeCanvas, 50);
+        }
+
+        function openModal(id) {
+            if (id === "openModal") renderSavedWheelsList();
+            const modal = document.getElementById(id);
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function toggleFullscreen() {
+            const icon = document.getElementById("fullscreenIcon");
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+                icon.classList.replace("fa-expand", "fa-compress");
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen();
+                icon.classList.replace("fa-compress", "fa-expand");
+            }
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const toast = document.getElementById("toastNotification");
+            document.getElementById("toastMessage").textContent = msg;
+            toast.classList.remove("opacity-0");
+            toast.classList.add("opacity-100");
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove("opacity-100");
+                toast.classList.add("opacity-0");
+            }, 2600);
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement("div");
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        wheelCanvas.addEventListener("click", triggerSpin);
+
+        document.addEventListener("keydown", (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                e.preventDefault();
+                triggerSpin();
+            } else if (e.key === "Escape") {
+                closeWinnerModal();
+                ["customizeModal", "saveModal", "openModal", "shareModal", "bulkAddModal"].forEach(closeModal);
+            }
+        });
+
+        document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+            backdrop.addEventListener("click", (e) => {
+                if (e.target === backdrop) {
+                    if (backdrop.id === "winnerModal") closeWinnerModal();
+                    else closeModal(backdrop.id);
+                }
+            });
+        });
+
+        window.addEventListener("resize", resizeCanvas);
+
+        window.onload = function() {
+            loadStateFromLocalStorage();
+            syncUIFromEntries();
+            renderResultsList();
+            applyAppearanceToUI();
+            resizeCanvas();
+            requestAnimationFrame(animationLoop);
+        };
+    </script>
+</body>
+</html>
